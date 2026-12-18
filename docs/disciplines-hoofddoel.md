@@ -75,3 +75,9 @@ Een doel en een wedstrijd of evenement zijn twee dingen met elk een eigen, bewer
 - **Hervatten:** onder Mijn doel staat een kaart "Gepauzeerd" met een knop Hervat. Die opent het startscherm met dezelfde instellingen. Het schema begint opnieuw vanaf vandaag; een wedstrijddatum blijft alleen staan als die nog meer dan 4 weken weg is.
 - **Bestaande gebruikers met meerdere doelen:** een kaart "Kies je hoofddoel" op Mijn doel. Na een keuze worden de andere gepauzeerd.
 - Level, XP en badges blijven ongewijzigd.
+
+## Privacy en account verwijderen
+
+- De privacytekst bij de start en de uitleg "Privacy" (modal, ook bereikbaar vanaf de registratie en de accountkaart) beschrijven wat er lokaal blijft en wat er met een account online komt.
+- "Account verwijderen" roept `delete_my_account()` aan (migratie `20261212120000_delete_account.sql`). Alle tabellen verwijzen met `on delete cascade` naar `auth.users`, dus alles online verdwijnt. De lokale app blijft staan.
+- De migratie moet nog op het Supabase-project worden toegepast (project was gepauzeerd).

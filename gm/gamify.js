@@ -143,12 +143,12 @@ function gmAccountCard(cta) {
   if (GM.on && GM.user) {
     if (cta) return '';
     const nm = GM.profile && GM.profile.display_name;
-    return `<div class="card slim gm-acc"><div class="row"><div><b>${esc(nm || 'Account')}</b><small>${esc(GM.user.email || '')}${S.cloud && S.cloud.at ? ' · gesynchroniseerd ' + esc(new Date(S.cloud.at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })) : ''}</small></div><button class="btn ghost sm" data-a="gmLogout">Uitloggen</button></div>${GM.err ? `<small class="fine">${esc(GM.err)}</small>` : ''}<small class="fine">Je gegevens staan in je account. Foto's en je pincode blijven alleen op dit toestel.</small></div>`;
+    return `<div class="card slim gm-acc"><div class="row"><div><b>${esc(nm || 'Account')}</b><small>${esc(GM.user.email || '')}${S.cloud && S.cloud.at ? ' · gesynchroniseerd ' + esc(new Date(S.cloud.at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })) : ''}</small></div><button class="btn ghost sm" data-a="gmLogout">Uitloggen</button></div>${GM.err ? `<small class="fine">${esc(GM.err)}</small>` : ''}<small class="fine">Je gegevens staan in je account. Foto's en je pincode blijven alleen op dit toestel.</small><div class="btns"><button class="link" data-a="privacyInfo">Privacy</button><button class="link" data-a="gmDeleteAsk">Account verwijderen</button></div></div>`;
   }
   const step = ui.gmStep || (S.gmHadAccount ? 'login' : 'register'), em = esc(ui.gmEmail || '');
   const tabs = ['register', 'login', 'code'].includes(step) ? `<div class="gm-tabs gm-authtabs" role="tablist">${[['register', 'Registreren'], ['login', 'Inloggen'], ['code', 'Met code']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${step === k}" class="${step === k ? 'on' : ''}" data-a="gmAuthStep" data-s="${k}">${l}</button>`).join('')}</div>` : '';
   let body;
-  if (step === 'register') body = `<form data-submit="gmRegister" class="stack gm-authf"><label class="f">Naam<input name="name" autocomplete="given-name" maxlength="60" placeholder="Hoe mogen we je noemen?" value="${esc(ui.gmName || (S.profile && S.profile.name) || '')}"></label>${gmMail()}${gmPw('password', 'new-password', 'Wachtwoord')}<button class="btn">Account maken</button></form><small class="fine">Je krijgt een mail om je adres te bevestigen. Pas daarna is je account actief.</small>`;
+  if (step === 'register') body = `<form data-submit="gmRegister" class="stack gm-authf"><label class="f">Naam<input name="name" autocomplete="given-name" maxlength="60" placeholder="Hoe mogen we je noemen?" value="${esc(ui.gmName || (S.profile && S.profile.name) || '')}"></label>${gmMail()}${gmPw('password', 'new-password', 'Wachtwoord')}<button class="btn">Account maken</button></form><small class="fine">Je krijgt een mail om je adres te bevestigen. Pas daarna is je account actief. <button type="button" class="link" data-a="privacyInfo">Privacy: wat we bewaren</button></small>`;
   else if (step === 'login') body = `<form data-submit="gmLogin" class="stack gm-authf">${gmMail()}${gmPw('password', 'current-password', 'Wachtwoord')}<button class="btn">Inloggen</button></form><button class="link" data-a="gmAuthStep" data-s="forgot">Wachtwoord vergeten?</button>`;
   else if (step === 'code') body = ui.gmCodeSent ? `<div class="gm-verify"><span class="gm-mailic" aria-hidden="true">✉️</span><h3>Check je mail</h3><p class="sub">We stuurden een inloglink naar <b>${em}</b>. Tik erop en je bent ingelogd.</p></div>${gmCodeAlt('gmCode', 'Inloggen')}<button class="link" data-a="gmCodeAgain">Ander e-mailadres</button>`
     : `<form data-submit="gmEmail" class="stack gm-authf">${gmMail()}<button class="btn">Stuur inloglink</button></form><small class="fine">Geen wachtwoord nodig: je krijgt een link per mail.</small>`;
@@ -253,6 +253,15 @@ async function gmLoadProfile() {
     if (data && data.display_name && S.profile && !S.profile.name) { S.profile.name = data.display_name; gmPersist(); }
   } catch (e) {}
 }
+A.gmDeleteAsk = () => modal(`<h3>Account verwijderen?</h3><p>Je account en alle gegevens die online staan worden definitief verwijderd: je profiel, je synchronisatie en je level, XP en badges. Dit kan niet ongedaan worden gemaakt.</p><p class="sub">Op dit toestel blijft je app en je voortgang bestaan. Wil je ook dat wissen, doe dat dan onder Mijn plan bij Je gegevens.</p><div class="btns end"><button class="btn danger" data-a="gmDeleteDo">Ja, verwijder mijn account</button><button class="btn ghost" data-a="close">Annuleren</button></div>`);
+A.gmDeleteDo = async () => {
+  try {
+    const { error } = await GM.sb.rpc('delete_my_account'); if (error) throw error;
+    try { await GM.sb.auth.signOut(); } catch (e) {}
+    GM.on = false; GM.user = null; GM.profile = null; S.cloud = null; S.gmHadAccount = false; ui.gmStep = 'register'; gmPersist(); rwVer++; closeModal(); render();
+    toast('Je account en online gegevens zijn verwijderd.');
+  } catch (e) { closeModal(); toast('Verwijderen lukt nu niet. Probeer het later opnieuw, of mail ons.'); }
+};
 A.gmLogout = async () => {
   try { await gmPush(); await GM.sb.auth.signOut(); } catch (e) {}
   GM.on = false; GM.user = null; GM.profile = null; S.cloud = null; ui.gmStep = 'login'; gmPersist(); rwVer++; render(); toast('Uitgelogd. Je gegevens blijven op dit toestel.');
