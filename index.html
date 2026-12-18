@@ -573,8 +573,6 @@ button.wl{font:inherit;color:inherit;width:100%}button.wl:disabled{cursor:defaul
 .rec-art svg,.rec-art img{display:block;width:100%;height:100%;object-fit:cover}
 .rimg{position:absolute;inset:0;opacity:0;transition:opacity .6s ease}
 .rcredit{position:absolute;left:10px;bottom:8px;z-index:1;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;color:rgba(255,255,255,.85);font-size:14px;font-weight:600;letter-spacing:.02em;text-shadow:0 1px 6px rgba(0,0,0,.8)}
-.rp-credit{display:block;margin:calc(-1*var(--s1)) 0 var(--s2)}
-.rp-credit a{padding:0}
 .rimg.ld{opacity:1}
 .heart{position:absolute;top:12px;right:12px;z-index:2;width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:var(--r);
   background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;transition:var(--t)}
@@ -1708,90 +1706,6 @@ RECIPES.splice(RECIPES.findIndex(r => r.id === 'n5'), 1);
 /* Vast receptnummer: volgorde in de lijst. Nieuwe recepten komen achteraan, zodat bestaande nummers gelijk blijven. */
 const RNUM = Object.fromEntries(RECIPES.map((r, i) => [r.id, i + 1]));
 const rnum = id => RNUM[id] ? '#' + RNUM[id] : '';
-/* ===== Receptfoto's via de officiële Unsplash-API =====
-   Werkt alleen waar de pagina externe afbeeldingen en verbindingen mag laden (de losse app). In een Artifact blokkeert het platform dat.
-   De Access Key en de gevonden foto's staan alleen in deze browser (niet in je export). Zonder sleutel of foto blijft de illustratie staan. */
-const RP = (() => {
-  const KK = 'dk-unsplash-key', KC = 'dk-unsplash-cache-v2', UTM = 'utm_source=discipline_key&utm_medium=referral';
-  const rd = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
-  const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
-  try { localStorage.removeItem('dk-unsplash-cache'); } catch (e) {}
-  let key = rd(KK, ''), cache = rd(KC, {}), running = false, msg = '', retryT = null, rfT = null;
-  /* Engelse zoektermen per ingrediënt; leeg = telt niet mee in de zoekopdracht */
-  const EN = { kwark: 'yogurt', skyr: 'yogurt', gryog: 'greek yogurt', cottage: 'cottage cheese', feta: 'feta', ei: 'eggs', eiwit: 'eggs', havermout: 'oats', brood: 'toast', wrap: 'wrap',
-    kip: 'chicken', kipbeleg: 'chicken', kalkoen: 'turkey', kalkoenbeleg: 'turkey', rund: 'beef', biefstuk: 'beef', tonijn: 'tuna', zalm: 'salmon', zalmgerookt: 'smoked salmon', kabeljauw: 'cod fish', gamba: 'shrimp',
-    tofu: 'tofu', tempeh: 'tempeh', edamame: 'edamame', kikker: 'chickpeas', bonen: 'black beans', linzen: 'lentils', rijst: 'rice', pasta: 'pasta', aardappel: 'potato', zoete: 'sweet potato', quinoa: 'quinoa', couscous: 'couscous',
-    broccoli: 'broccoli', spinazie: 'spinach', paprika: 'bell pepper', tomaat: 'tomato', komkommer: 'cucumber', wortel: 'carrot', ui: '', champignon: 'mushrooms', courgette: 'zucchini', sla: 'salad', bloemkool: 'cauliflower',
-    boontjes: 'green beans', avocado: 'avocado', banaan: 'banana', bosbes: 'blueberries', aardbei: 'strawberries', appel: 'apple', framboos: 'raspberries', pindakaas: 'peanut butter', amandel: 'almonds', walnoot: 'walnuts',
-    olie: '', passata: 'tomato', sojasaus: '' };
-  const MAIN = new Set(['kip', 'kipbeleg', 'kalkoen', 'kalkoenbeleg', 'rund', 'biefstuk', 'tonijn', 'zalm', 'zalmgerookt', 'kabeljauw', 'gamba', 'tofu', 'tempeh', 'edamame', 'ei', 'eiwit', 'kwark', 'skyr', 'gryog', 'cottage', 'havermout', 'kikker', 'bonen', 'linzen']);
-  const CATW = { ontbijt: 'breakfast', lunch: 'lunch', diner: 'dinner', tussendoor: 'snack' };
-  const DISH = {o1: 'overnight oats berries', o2: 'scrambled eggs spinach toast', o3: 'yogurt bowl banana peanut butter', o4: 'mushroom omelette', o5: 'oatmeal porridge apple', o6: 'egg chicken sandwich', o7: 'greek yogurt raspberries almonds', o8: 'tofu scramble peppers', o9: 'banana pancakes', o10: 'egg wrap smoked salmon', l1: 'chicken quinoa salad', l2: 'tuna wrap', l3: 'chicken vegetable soup rice', l4: 'salmon sweet potato broccoli', l5: 'chickpea feta salad egg', l6: 'turkey cottage cheese sandwich', l7: 'shrimp rice salad', l8: 'quinoa bowl tempeh', l9: 'tuna pasta tomato', l10: 'chicken avocado sandwich', d1: 'chicken rice broccoli', d2: 'beef black bean chili rice', d3: 'salmon potatoes green beans', d4: 'cod couscous zucchini', d5: 'tofu vegetable stir fry rice', d6: 'steak strips sweet potato spinach', d7: 'turkey pasta tomato sauce', d8: 'lentil chicken curry', d9: 'shrimp quinoa bell pepper', d10: 'tempeh curry cauliflower rice', t1: 'yogurt blueberries walnuts', t2: 'yogurt strawberries oats', t3: 'tuna toast cucumber', t4: 'cottage cheese tomato cucumber', t5: 'egg salad sandwich', t6: 'turkey rolls vegetable dip', t7: 'mini pancakes berries', t8: 'edamame tomato', t9: 'vegetable sticks dip', t10: 'banana spinach smoothie', o11: 'overnight oats berries', o12: 'tofu wrap peppers spinach', l11: 'vegetarian wrap vegetables', l12: 'lentil tofu salad', d11: 'vegetable stir fry rice', d12: 'vegetarian chili beans', t11: 'yogurt berries walnuts', t12: 'tofu cubes cucumber', n1: 'chili con carne rice', n2: 'chicken curry rice', n3: 'spaghetti bolognese', n4: 'chicken burrito bowl', n5: 'salmon sweet potato broccoli', n6: 'chicken pad thai', n7: 'shakshuka feta', n8: 'chicken shawarma wrap', n9: 'stuffed bell peppers', n10: 'turkey burger sweet potato fries', n11: 'lentil dal rice', n12: 'tofu vegetable curry', n13: 'protein pancakes banana', n14: 'smoothie bowl', n15: 'cod quinoa vegetables', n16: 'chicken teriyaki bowl', n17: 'shrimp noodles vegetables', n18: 'chickpea spinach curry', n19: 'tuna pasta zucchini', n20: 'greek chicken bowl', n21: 'tempeh stir fry noodles', n22: 'cottage cheese apple walnuts', n23: 'banana oat protein shake'};
-  function queries(r) {
-    const seen = new Set(), terms = [];
-    [...r.ings].map(([id, g]) => [id, g * (MAIN.has(id) ? 3 : 1)]).sort((a, b) => b[1] - a[1]).forEach(([id]) => { const t = EN[id]; if (t && !seen.has(t) && terms.length < 2) { seen.add(t); terms.push(t); } });
-    const cw = CATW[r.cat] || 'meal', out = [];
-    if (DISH[r.id]) out.push(DISH[r.id] + ' food');
-    if (terms.length) out.push(terms.join(' ') + ' ' + cw + ' dish');
-    return out;
-  }
-  async function find(r) {
-    const qs = queries(r);
-    for (let i = 0; i < qs.length; i++) {
-      const res = await fetch('https://api.unsplash.com/search/photos?' + new URLSearchParams({ query: qs[i], per_page: '1', orientation: 'landscape', content_filter: 'high' }), { headers: { Authorization: 'Client-ID ' + key, 'Accept-Version': 'v1' } });
-      if (res.status === 401) throw { code: 'key' };
-      if (res.status === 403 || res.status === 429) throw { code: 'rate' };
-      if (!res.ok) continue;
-      const p = ((await res.json()).results || [])[0]; if (!p) continue;
-      const raw = p.urls.raw;
-      return { url: raw + (raw.includes('?') ? '&' : '?') + 'auto=format&fit=crop&w=600&q=80', name: p.user.name, link: p.user.links.html + '?' + UTM, dl: p.links && p.links.download_location, generic: i > 0 };
-    }
-    return null;
-  }
-  const get = id => { const c = cache[id]; return c && c.url ? c : null; };
-  const count = () => RECIPES.filter(r => get(r.id)).length;
-  const setMsg = m => { msg = m; const e = document.getElementById('rpstat'); if (e) e.textContent = status(); };
-  const status = () => !key ? 'Geen sleutel ingesteld.' : count() + ' van ' + RECIPES.length + ' recepten hebben een foto.' + (msg ? ' ' + msg : '');
-  function refresh() {
-    if (rfT) return;
-    rfT = setTimeout(() => { rfT = null; const ae = document.activeElement, typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName), modalOpen = !!document.querySelector('#modal-root .overlay');
-      if (route === 'voeding' && !typing && !modalOpen && typeof render === 'function') render(); }, 1500);
-  }
-  async function run() {
-    if (running || !key) return; running = true; setMsg('Foto’s ophalen…');
-    try {
-      for (const r of RECIPES) {
-        if (S.recipePhotos[r.id]) continue; const c = cache[r.id];
-        if (c && (c.url || Date.now() - c.t < 864e5)) continue;
-        const f = await find(r);
-        cache[r.id] = f || { none: 1, t: Date.now() }; wr(KC, cache);
-        if (f) { refresh(); if (f.dl) { try { fetch(f.dl, { headers: { Authorization: 'Client-ID ' + key } }).catch(() => {}); } catch (e) {} } }
-        setMsg(''); await new Promise(res => setTimeout(res, 300));
-      }
-      setMsg(count() === RECIPES.length ? 'Klaar.' : 'Klaar. Voor sommige recepten is geen foto gevonden.');
-    } catch (e) {
-      if (e && e.code === 'key') setMsg('De sleutel wordt niet geaccepteerd. Controleer de Access Key.');
-      else if (e && e.code === 'rate') { setMsg('Uurlimiet bereikt (50 zoekopdrachten). De rest volgt automatisch binnen een uur zolang de app open staat.'); clearTimeout(retryT); retryT = setTimeout(() => { running = false; run(); }, 61 * 60 * 1000); }
-      else setMsg('Geen verbinding met Unsplash. Dit werkt niet in een Artifact; gebruik de losse app met internet.');
-    }
-    running = false; refresh();
-  }
-  return {
-    get, count, status, run, hasKey: () => !!key,
-    async athletes(n) {
-      if (!key) return null; const H = { Authorization: 'Client-ID ' + key, 'Accept-Version': 'v1' };
-      const res = await fetch('https://api.unsplash.com/search/photos?' + new URLSearchParams({ query: 'fit athlete physique gym', per_page: '20', orientation: 'portrait', content_filter: 'high' }), { headers: H });
-      if (!res.ok) throw new Error('unsplash ' + res.status);
-      const list = ((await res.json()).results || []).sort(() => Math.random() - .5).slice(0, n); if (list.length < n) return null; const out = [];
-      for (const p of list) { const raw = p.urls.raw, r = await fetch(raw + (raw.includes('?') ? '&' : '?') + 'auto=format&fit=crop&w=600&q=80'); if (!r.ok) throw new Error('img'); out.push({ blob: await r.blob(), name: p.user.name, link: p.user.links.html + '?' + UTM });
-        if (p.links && p.links.download_location) { try { fetch(p.links.download_location, { headers: H }).catch(() => {}); } catch (e) {} } }
-      return out;
-    },
-    setKey(k) { key = (k || '').trim(); wr(KK, key); if (!key) { cache = {}; wr(KC, cache); } msg = ''; if (key) run(); },
-    clear() { cache = {}; wr(KC, cache); msg = 'Foto’s gewist.'; if (key) run(); },
-    start() { if (key) setTimeout(run, 1500); }
-  };
-})();
 /* Receptfoto's: één vaste set in eigen huisstijl die met de app meekomt (map food/). Een eigen foto gaat voor. */
 const FOOD_PHOTOS = new Set(["d1", "d10", "d11", "d12", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "l1", "l10", "l11", "l12", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "n1", "n10", "n11", "n12", "n13", "n14", "n15", "n16", "n17", "n18", "n19", "n2", "n20", "n21", "n22", "n23", "n3", "n4", "n5", "n6", "n7", "n8", "n9", "o1", "o10", "o11", "o12", "o2", "o3", "o4", "o5", "o6", "o7", "o8", "o9", "t1", "t10", "t11", "t12", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9"]);
 const foodSrc = id => FOOD_PHOTOS.has(id) ? 'food/' + id + '.webp' : null;
@@ -1799,27 +1713,6 @@ function recArtFull(r, alt) {
   const own = S.recipePhotos[r.id], src = own || foodSrc(r.id);
   return recipeArt(r) + (src ? `<img class="rimg" src="${esc(src)}" alt="${esc(alt || '')}" loading="lazy" decoding="async">` : '');
 }
-function rpCredit(id) {
-  return '';
-  const c = RP.get(id); if (!c || S.recipePhotos[id]) return '';
-  return `<small class="rp-credit">Foto: <a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.name)}</a> op <a href="https://unsplash.com/?utm_source=discipline_key&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>${c.generic ? '. Algemene afbeelding, geen exacte match.' : ''}</small>`;
-}
-function rpSettings() {
-  const has = RP.hasKey(), cnt = RP.count(), tot = RECIPES.length, st = RP.status(), bad = /niet geaccepteerd/i.test(st);
-  const keyForm = (label) => `<form data-submit="rpkey" class="stack"><label class="f">Access Key<input name="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Plak hier je Access Key"></label><button class="btn">${label}</button></form>`;
-  if (!has) return `<p class="sub">Foto’s bij je recepten halen kan gratis via Unsplash. Je hebt daarvoor één keer een sleutel nodig. Dit werkt in de losse app, niet in het Artifact.</p>
-   <ol class="steps-l"><li>Maak een gratis account op <a href="https://unsplash.com/developers" target="_blank" rel="noopener">unsplash.com/developers</a> en kies “New Application”.</li><li>Kopieer de <b>Access Key</b> van je applicatie.</li><li>Plak de sleutel hieronder. De foto’s worden daarna vanzelf opgehaald.</li></ol>
-   ${keyForm('Opslaan en foto’s ophalen')}<small>De sleutel en foto’s blijven op dit apparaat en zitten niet in je export.</small>`;
-  return `<p><b>${cnt} van ${tot}</b> recepten hebben een foto.</p>${meter(cnt, tot, 'Foto’s')}
-   ${bad ? '<div class="note warn"><b>De sleutel werkt niet.</b> Controleer of je de Access Key hebt gekopieerd en niet de Secret Key. Vervang de sleutel hieronder bij “Meer”.</div>' : `<p class="sub" id="rpstat">${esc(st)}</p>`}
-   <div class="btns"><button class="btn" data-a="rpRun">${cnt >= tot ? 'Opnieuw controleren' : cnt ? 'Ga verder met ophalen' : 'Foto’s ophalen'}</button></div>
-   <details class="menu"><summary class="btn ghost sm">Meer</summary><div class="menubox">${keyForm('Sleutel vervangen')}<button class="link" data-a="rpClear">Foto’s wissen en opnieuw zoeken</button><button class="link" data-a="rpDel">Sleutel verwijderen</button></div></details>
-   <small>De gratis sleutel mag 50 zoekopdrachten per uur doen. Is de limiet bereikt, ga dan later verder.</small>`;
-}
-F.rpkey = (f, fd) => { const k = (fd.get('key') || '').trim(); if (!k) { toast('Plak eerst je Access Key.'); return; } RP.setKey(k); toast('Sleutel bewaard. De foto’s worden opgehaald.'); render(); };
-A.rpRun = () => { RP.run(); toast('Foto’s ophalen…'); };
-A.rpClear = () => { RP.clear(); render(); };
-A.rpDel = () => { RP.setKey(''); toast('Sleutel en foto’s verwijderd.'); render(); };
 
 /* --- opslag --- */
 const KEY = 'discipline-key-v1';
@@ -4176,7 +4069,7 @@ A.pickDo = d => addItem({ id: uid(), type: 'r', ref: d.id, f: +d.f || 1, eaten: 
 A.pickCustom = d => addItem({ id: uid(), type: 'c', ref: d.id, f: 1, eaten: false });
 function recipeModal(id, f = 1, itemId) {
   const r = RX[id], n = recBase(r), fl = recFlags(r), photo = S.recipePhotos[id];
-  modal(`<div class="mback"><button class="btn ghost sm" data-a="close" aria-label="Terug naar recepten">‹ Terug</button></div><div class="rec-art">${recArtFull(r, (photo ? 'Eigen foto van ' : 'Voorbeeldfoto van ') + r.name)}</div>${rpCredit(id)}
+  modal(`<div class="mback"><button class="btn ghost sm" data-a="close" aria-label="Terug naar recepten">‹ Terug</button></div><div class="rec-art">${recArtFull(r, (photo ? 'Eigen foto van ' : 'Voorbeeldfoto van ') + r.name)}</div>
   <p class="eyebrow">Nr. ${RNUM[r.id] || '–'} · ${NL[r.cat]} · ${r.min} minuten${dietTag(r) ? ' · ' + dietTag(r) : ''}${POPULAR.includes(r.id) ? ' · Klassieker' : ''}</p><h2>${esc(r.name)}</h2><div class="btns tight"><button class="btn ghost xs" data-a="recFavM" data-id="${id}" data-f="${f}" data-item="${itemId || ''}">${isFav(id) ? '♥ In favorieten' : '♡ Favoriet'}</button><button class="btn ghost xs" data-a="cartAddM" data-id="${id}" data-f="${f}" data-item="${itemId || ''}">${inCart(id) ? '🛒 In karretje (' + inCart(id) + ' ' + (inCart(id) === 1 ? 'portie' : 'porties') + ') · +1' : '🛒 In boodschappenkarretje'}</button></div><p>${esc(r.desc)}</p>
   <div class="stats"><div><b>${kc(n.kcal * f)}</b><span>kcal</span></div><div><b>${n0(n.p * f)}</b><span>g eiwit</span></div><div><b>${n0(n.c * f)}</b><span>g koolh.</span></div><div><b>${n0(n.f * f)}</b><span>g vet</span></div><div><b>${n0(n.fib * f)}</b><span>g vezels</span></div></div>
   <div class="btns"><div class="step"><button data-a="recPortion" data-id="${id}" data-f="${f}" data-d="-0.25" data-item="${itemId || ''}" aria-label="Kleinere portie">−</button><span>portie ×${n1(f).replace(',0', '')}</span><button data-a="recPortion" data-id="${id}" data-f="${f}" data-d="0.25" data-item="${itemId || ''}" aria-label="Grotere portie">+</button></div></div>
@@ -5631,18 +5524,7 @@ function demoPhoto(o) {
   return c.toDataURL('image/jpeg', .85);
 }
 A.demoPhotos = async () => {
-  if (RP.hasKey()) {
-    toast('Voorbeeldfoto’s ophalen…');
-    try {
-      const ph = await RP.athletes(2);
-      if (ph) {
-        const d = await Promise.all(ph.map(x => readImage(x.blob, 480)));
-        S.photos.push({ id: uid(), date: addDays(today(), -84), angle: 'voor', data: d[0], demo: true, credit: { name: ph[0].name, link: ph[0].link } }, { id: uid(), date: today(), angle: 'voor', data: d[1], demo: true, credit: { name: ph[1].name, link: ph[1].link } });
-        ui.cmp.a = ui.cmp.b = null; save(); render(); toast('Twee voorbeeldfoto’s van atleten toegevoegd.'); return;
-      }
-    } catch (e) { /* val terug op getekende voorbeelden */ }
-    toast('Geen atletenfoto’s kunnen ophalen. Er zijn getekende voorbeelden gebruikt.');
-  } else toast('Getekende voorbeelden. Voor echte atletenfoto’s: zet een Unsplash-sleutel bij Profiel, Receptfoto’s.');
+  toast('Getekende voorbeelden toegevoegd.');
   const r = (a, b) => a + Math.random() * (b - a), skin = ['#C68E6B', '#E0AC8B', '#8D5A3B', '#F1C9A5'][Math.floor(Math.random() * 4)], hair = ['#2b211b', '#5a3b22', '#1a1a1a'][Math.floor(Math.random() * 3)], sh0 = r(0, 6);
   const common = { skin, hair, short: '#2f3640' };
   const before = demoPhoto({ ...common, sh: 118 + sh0, wa: 116 + r(0, 8), hi: 120, arm: 17, shift: r(-5, 5), def: false });
