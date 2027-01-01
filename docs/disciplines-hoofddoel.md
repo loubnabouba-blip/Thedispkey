@@ -81,3 +81,8 @@ Een doel en een wedstrijd of evenement zijn twee dingen met elk een eigen, bewer
 - De privacytekst bij de start en de uitleg "Privacy" (modal, ook bereikbaar vanaf de registratie en de accountkaart) beschrijven wat er lokaal blijft en wat er met een account online komt.
 - "Account verwijderen" roept `delete_my_account()` aan (migratie `20261212120000_delete_account.sql`). Alle tabellen verwijzen met `on delete cascade` naar `auth.users`, dus alles online verdwijnt. De lokale app blijft staan.
 - De migratie moet nog op het Supabase-project worden toegepast (project was gepauzeerd).
+
+## Drukke dagen en herinnering in je agenda
+
+- Bij het kiezen of wijzigen van trainingsdagen van een discipline waarschuwt de app als op die weekdag al een vaste training staat (krachtschema, cardio in de week of een andere discipline). De waarschuwing blokkeert niet. Het voorstel van dagen kiest de rustigste dagen en mijdt drukke dagen sterker.
+- Het rustmoment kan als dagelijks terugkerend agenda-item worden gedownload (`.ics`). Een echte melding buiten de app vraagt een push-dienst op een server en is er niet.
